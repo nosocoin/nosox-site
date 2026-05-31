@@ -68,7 +68,7 @@ nav.top ul a:hover { color: var(--accent); text-decoration: none; }
 
 /* === Hero === */
 .hero {
-  padding: 5rem 2rem 6rem;
+  padding: 4rem 2rem 5rem;
   background:
     radial-gradient(circle at 100% 0%, var(--accent-soft) 0%, transparent 45%),
     var(--bg);
@@ -76,6 +76,101 @@ nav.top ul a:hover { color: var(--accent); text-decoration: none; }
 .hero-inner { max-width: var(--container); margin: 0 auto; }
 .hero h1 .accent { color: var(--accent); font-style: italic; }
 .hero .lead { margin-bottom: 2rem; font-size: 1.35rem; max-width: 680px; }
+
+/* In-development badge */
+.dev-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-family: var(--font-mono); font-size: 0.78rem;
+  color: #b1391a;
+  background: #ffe9e3;
+  border: 1px solid #f7c4b0;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  margin-bottom: 1rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+/* Sitemap grid (where-to-go-next section) */
+.sitemap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.sitemap-tile {
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 80ms ease, box-shadow 120ms ease;
+  text-decoration: none;
+  color: var(--fg);
+}
+.sitemap-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+}
+.sitemap-tile .icon {
+  font-family: var(--font-mono); font-weight: 600;
+  display: inline-block;
+  width: 1.8rem; height: 1.8rem; line-height: 1.8rem;
+  text-align: center;
+  background: var(--accent-soft); color: var(--accent);
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+}
+.sitemap-tile h4 {
+  font-family: var(--font-sans); font-weight: 600;
+  font-size: 1rem; margin: 0 0 0.35rem; color: var(--fg);
+}
+.sitemap-tile p {
+  margin: 0; font-size: 0.9rem; color: var(--fg-soft);
+}
+
+/* Roadmap timeline */
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+.roadmap-col {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+.roadmap-col h3 {
+  font-family: var(--font-sans); font-weight: 600;
+  font-size: 1.05rem; margin: 0 0 1rem; letter-spacing: -0.01em;
+}
+.roadmap-col.done h3 { color: var(--success); }
+.roadmap-col.now h3 { color: var(--accent); }
+.roadmap-col.next h3 { color: var(--fg-soft); }
+.roadmap-col ul {
+  list-style: none; padding: 0; margin: 0;
+}
+.roadmap-col li {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.92rem;
+  color: var(--fg-soft);
+  display: flex; gap: 0.5rem; align-items: flex-start;
+}
+.roadmap-col li:last-child { border-bottom: 0; }
+.roadmap-col li::before {
+  font-family: var(--font-mono); font-weight: 500;
+  font-size: 0.85em;
+  width: 1rem; flex-shrink: 0;
+}
+.roadmap-col.done li::before { content: "✓"; color: var(--success); }
+.roadmap-col.now li::before { content: "◐"; color: var(--accent); }
+.roadmap-col.next li::before { content: "○"; color: var(--muted); }
 .cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 .btn {
   display: inline-flex; align-items: center; gap: 0.5rem;
