@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noso v1 → v2 — what changed</title>
+<meta name="description" content="A side-by-side comparison of the original Pascal Noso chain (v1) and the Go rewrite (v2): cryptography, mining, privacy, storage, network, wallet.">
+<link rel="stylesheet" href="style.css">
+<style>
+table.compare {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.95rem;
+  margin: 1rem 0 2rem;
+}
+table.compare th, table.compare td {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+table.compare thead th {
+  background: var(--surface);
+  font-weight: 600;
+  color: var(--fg);
+}
+table.compare tbody th {
+  font-weight: 500;
+  color: var(--fg-soft);
+  font-family: var(--font-sans);
+}
+table.compare td.v1 { color: var(--fg-soft); }
+table.compare td.v2 { color: var(--fg); font-weight: 500; }
+table.compare td .pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  margin-left: 0.4rem;
+}
+.pill.up { background: var(--accent-soft); color: var(--accent); }
+.pill.same { background: #f0f3f8; color: var(--fg-soft); }
+.pill.gone { background: #ffe9e3; color: #b1391a; }
+.section-eyebrow {
+  font-family: var(--font-mono); font-size: 0.78rem;
+  color: var(--accent); letter-spacing: 0.18em;
+  text-transform: uppercase; margin-bottom: 0.5rem;
+  display: inline-block;
+}
+.legend { display: flex; gap: 1.5rem; font-size: 0.9rem; color: var(--fg-soft); margin: 1rem 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.legend .swatch { width: 0.85rem; height: 0.85rem; border-radius: 999px; display: inline-block; }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <a class="brand" href="/">
+    <span class="glyph">Σ</span>
+    <span class="word">Noso</span>
+  </a>
+  <ul>
+    <li><a href="/#why">Why</a></li>
+    <li><a href="/#mining">Mining</a></li>
+    <li><a href="/compare.html">v1 → v2</a></li>
+    <li><a href="/docs">Docs</a></li>
+    <li><a href="https://github.com/Noso-Project">GitHub →</a></li>
+  </ul>
+</nav>
+
+<header class="hero" style="padding: 4rem 2rem 3rem;">
+  <div class="hero-inner">
+    <span class="eyebrow">From Pascal to formalized privacy</span>
+    <h1>v1 → v2,<br><span class="accent">what changed.</span></h1>
+    <p class="lead">
+      The original Noso chain (Pascal, 2018–2024) shipped a transparent
+      ledger over hand-rolled crypto. v2 keeps the brand, the supply
+      schedule, and every existing balance — and replaces almost
+      everything else.
+    </p>
+    <div class="legend">
+      <span><span class="swatch" style="background: var(--accent);"></span>upgraded</span>
+      <span><span class="swatch" style="background: #d1d6e0;"></span>preserved</span>
+      <span><span class="swatch" style="background: #f1b6a3;"></span>removed</span>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="inner">
+    <span class="section-eyebrow">Cryptography</span>
+    <h2>Real zero-knowledge replaces hand-rolled crypto.</h2>
+    <table class="compare">
+      <thead>
+        <tr><th>Aspect</th><th>v1 (Pascal)</th><th>NosoX (Go)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Address scheme</th>
+          <td class="v1">SHA-256 → RIPEMD-160 over the Base64 string of the pubkey + Base58 sum-of-indices checksum</td>
+          <td class="v2">Pedersen commitments + Borromean range proofs (no addresses on chain) <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Signature algorithm</th>
+          <td class="v1">secp256k1 + SHA-1 + ECDSA, DER → Base64</td>
+          <td class="v2">Ed25519 (wallet), Schnorr (kernels), secp256k1+SHA-1 for legacy claims <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Consensus fingerprint</th>
+          <td class="v1">MD5 over LastBlock + prefix-5 of multiple secondary hashes</td>
+          <td class="v2">SHA-256 over a canonical block-header preimage <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Range proofs</th>
+          <td class="v1">None — amounts are public</td>
+          <td class="v2">Borromean ZK over 64-bit decomposition <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Wallet encryption</th>
+          <td class="v1">Plain binary <code>.pkw</code> file</td>
+          <td class="v2">Argon2id-derived key + XChaCha20-Poly1305 <span class="pill up">upgraded</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="inner">
+    <span class="section-eyebrow">Mining</span>
+    <h2>Argon2id memory-hard PoW. Pi-friendly. ASIC-hostile.</h2>
+    <table class="compare">
+      <thead>
+        <tr><th>Aspect</th><th>v1</th><th>v2</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Proof of Work</th>
+          <td class="v1">Pascal hand-rolled (memory-light)</td>
+          <td class="v2">NosoX = Argon2id, 64 MiB, t=1 <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Block time</th>
+          <td class="v1">600 s (10 minutes)</td>
+          <td class="v2">120 s (2 minutes) <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Difficulty adjustment</th>
+          <td class="v1">Per-block heuristic over previous 20 blocks</td>
+          <td class="v2">LWMA-3 (Zawy) over 90 blocks <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Initial reward</th>
+          <td class="v1">50 NOSO / block</td>
+          <td class="v2">50 NOSO / block <span class="pill same">preserved</span></td>
+        </tr>
+        <tr>
+          <th>Halving interval</th>
+          <td class="v1">210 000 blocks</td>
+          <td class="v2">210 000 blocks <span class="pill same">preserved</span></td>
+        </tr>
+        <tr>
+          <th>Max supply</th>
+          <td class="v1">~21 M NOSO</td>
+          <td class="v2">~24 M NOSO (≈3 M legacy + ≈20.98 M emission) <span class="pill same">preserved emission curve</span></td>
+        </tr>
+        <tr>
+          <th>Premine</th>
+          <td class="v1">1 030 390 NOSO at <code>N4PeJy…</code></td>
+          <td class="v2">0 — only legacy carry-over <span class="pill up">cleaner narrative</span></td>
+        </tr>
+        <tr>
+          <th>Dev fund</th>
+          <td class="v1">None</td>
+          <td class="v2">None <span class="pill same">preserved</span></td>
+        </tr>
+        <tr>
+          <th>Masternodes</th>
+          <td class="v1">Yes, with PoS reward share</td>
+          <td class="v2">No <span class="pill gone">removed</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="inner">
+    <span class="section-eyebrow">Storage &amp; networking</span>
+    <h2>BadgerDB, libp2p, atomic everything.</h2>
+    <table class="compare">
+      <thead>
+        <tr><th>Aspect</th><th>v1</th><th>v2</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Chain database</th>
+          <td class="v1">Packed Pascal records in flat files, in-place overwrites (no atomicity)</td>
+          <td class="v2">BadgerDB transactional KV store, atomic UTXO updates <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>File write strategy</th>
+          <td class="v1">Direct overwrite, occasional <code>.bak</code> copy</td>
+          <td class="v2">tmp → fsync → rename → fsync(parent) on every write <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>P2P transport</th>
+          <td class="v1">Raw TCP, line-based, <code>MaxLineLength=MaxInt</code> (DoS-prone)</td>
+          <td class="v2">libp2p + gossipsub + Noise encryption + NAT hole-punching <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Network identity</th>
+          <td class="v1">Bare IP, anyone can claim a seed slot</td>
+          <td class="v2">libp2p peer-IDs derived from Ed25519 host keys — impersonation requires private-key compromise <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Reorg support</th>
+          <td class="v1">Implicit on consensus disagreement; no depth cap</td>
+          <td class="v2"><code>ReorgTo</code> with checkpoint guards + 5 400-block hard ceiling <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Light-client filters</th>
+          <td class="v1">None</td>
+          <td class="v2">Per-block 256-bit filter over commitments + legacy addresses <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Seed discovery</th>
+          <td class="v1">Hardcoded <code>seednodes.txt</code> + IP-only</td>
+          <td class="v2">Hardcoded + DNS TXT (<code>v=nosox1;addr=…</code>) + CLI override <span class="pill up">upgraded</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="inner">
+    <span class="section-eyebrow">User experience</span>
+    <h2>Wallet, RPC, explorer.</h2>
+    <table class="compare">
+      <thead>
+        <tr><th>Aspect</th><th>v1</th><th>v2</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Wallet UX</th>
+          <td class="v1">Send-to-address; balance visible on chain</td>
+          <td class="v2">Interactive Slatepack handshake (offer / receive / finalize) <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Wallet at rest</th>
+          <td class="v1">Plain binary <code>wallet.pkw</code></td>
+          <td class="v2">Encrypted JSON (Argon2id + XChaCha20-Poly1305) <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Legacy v1 keys</th>
+          <td class="v1">Native</td>
+          <td class="v2">Imported via <code>nosox-cli wallet import</code>; used only to claim legacy outputs <span class="pill same">supported</span></td>
+        </tr>
+        <tr>
+          <th>RPC</th>
+          <td class="v1">JSON-RPC 2.0, <code>RPCPass</code> field present but never enforced</td>
+          <td class="v2">JSON-RPC 2.0 + CORS; token auth on the roadmap (see <a href="/docs/audit">AUDIT.md</a>) <span class="pill same">parity</span></td>
+        </tr>
+        <tr>
+          <th>Block explorer</th>
+          <td class="v1">Third-party only</td>
+          <td class="v2">First-party <code>nosox-explorer</code> with live updates via HTMX <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Mobile wallet</th>
+          <td class="v1">NosoSova (Flutter) over the Pascal RPC</td>
+          <td class="v2">NosoSova continues; NosoX RPC speaks the legacy command set as well <span class="pill same">preserved</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="inner">
+    <span class="section-eyebrow">Engineering</span>
+    <h2>Tested, fuzzable, single-binary deploy.</h2>
+    <table class="compare">
+      <thead>
+        <tr><th>Aspect</th><th>v1</th><th>v2</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Language</th>
+          <td class="v1">Pascal (Free Pascal / Lazarus)</td>
+          <td class="v2">Go 1.23+ <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Lines of code</th>
+          <td class="v1">~21 000 LOC (node) + ~8 000 LOC (lite)</td>
+          <td class="v2">~11 000 LOC including tests + ZK proofs <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Build dependencies</th>
+          <td class="v1">Lazarus IDE + Indy 10 + DCPCrypt + HashLib4Pascal + CryptoLib4Pascal + LazBarcodes</td>
+          <td class="v2">Pure Go, single command <code>go build ./cmd/nosoxd</code> <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Test suite</th>
+          <td class="v1">None visible</td>
+          <td class="v2">15 packages, all green; integration test mines + validates real blocks <span class="pill up">upgraded</span></td>
+        </tr>
+        <tr>
+          <th>Independent audit</th>
+          <td class="v1">None</td>
+          <td class="v2">Not yet — see <a href="/docs/audit">AUDIT.md</a> for the open items <span class="pill same">pending</span></td>
+        </tr>
+        <tr>
+          <th>License</th>
+          <td class="v1">MIT</td>
+          <td class="v2">MIT <span class="pill same">preserved</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="inner">
+    <span class="section-eyebrow">Compared to peer networks</span>
+    <h2>Where we differ from Monero, Grin, Beam, Pi.</h2>
+    <p style="max-width: 720px;">
+      Every privacy coin makes different trade-offs. We've grouped NosoX
+      next to the projects that share at least one of our two goals
+      (real privacy, accessible mining) and Bitcoin as a transparent
+      baseline. We are not claiming we're best at everything — we're
+      claiming we're a viable combination for our specific niche.
+    </p>
+    <table class="compare">
+      <thead>
+        <tr>
+          <th>Aspect</th>
+          <th>NosoX</th>
+          <th>Monero</th>
+          <th>Grin</th>
+          <th>Beam</th>
+          <th>Pi Network</th>
+          <th>Bitcoin</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Privacy model</th>
+          <td class="v2">Mimblewimble + Borromean ZK</td>
+          <td class="v1">RingCT + stealth addrs</td>
+          <td class="v1">Mimblewimble</td>
+          <td class="v1">Mimblewimble + auditable opt-in</td>
+          <td class="v1">None</td>
+          <td class="v1">None</td>
+        </tr>
+        <tr>
+          <th>Addresses on chain</th>
+          <td class="v2">None <span class="pill up">strongest</span></td>
+          <td class="v1">Stealth (derived)</td>
+          <td class="v1">None</td>
+          <td class="v1">None</td>
+          <td class="v1">Plain (KYC'd)</td>
+          <td class="v1">Plain</td>
+        </tr>
+        <tr>
+          <th>PoW algorithm</th>
+          <td class="v2">Argon2id 64 MiB <span class="pill up">simple</span></td>
+          <td class="v1">RandomX (CPU-VM)</td>
+          <td class="v1">Cuckoo Cycle</td>
+          <td class="v1">Equihash (now ASIC)</td>
+          <td class="v1">None (federated)</td>
+          <td class="v1">SHA-256 (ASIC)</td>
+        </tr>
+        <tr>
+          <th>Pi-mineable</th>
+          <td class="v2">Yes, ~10 H/s/core <span class="pill up">target</span></td>
+          <td class="v1">Yes, ~50 H/s</td>
+          <td class="v1">Marginal</td>
+          <td class="v1">No (ASIC era)</td>
+          <td class="v1">Phone "mining" (no PoW)</td>
+          <td class="v1">No</td>
+        </tr>
+        <tr>
+          <th>Block time</th>
+          <td class="v2">120 s</td>
+          <td class="v1">120 s</td>
+          <td class="v1">60 s</td>
+          <td class="v1">60 s</td>
+          <td class="v1">~10 s (federated)</td>
+          <td class="v1">600 s</td>
+        </tr>
+        <tr>
+          <th>Premine / founder allocation</th>
+          <td class="v2">0 <span class="pill up">fair launch</span></td>
+          <td class="v1">0</td>
+          <td class="v1">0</td>
+          <td class="v1">0</td>
+          <td class="v1">Founder retains ~25%</td>
+          <td class="v1">0</td>
+        </tr>
+        <tr>
+          <th>Dev fund / tax</th>
+          <td class="v2">0 <span class="pill up">fair launch</span></td>
+          <td class="v1">0 (donations)</td>
+          <td class="v1">0 (donations)</td>
+          <td class="v1">~20% emission for 5 years</td>
+          <td class="v1">Founder funded</td>
+          <td class="v1">0</td>
+        </tr>
+        <tr>
+          <th>Carries an existing ledger?</th>
+          <td class="v2">Yes, 1:1 from v1 sumary <span class="pill up">unique</span></td>
+          <td class="v1">No</td>
+          <td class="v1">No</td>
+          <td class="v1">No</td>
+          <td class="v1">No (closed ledger)</td>
+          <td class="v1">No</td>
+        </tr>
+        <tr>
+          <th>Wallet UX</th>
+          <td class="v2">Slatepack (interactive)</td>
+          <td class="v1">Standard send-to-address <span class="pill up">simplest</span></td>
+          <td class="v1">Slatepack</td>
+          <td class="v1">Standard send</td>
+          <td class="v1">Phone app</td>
+          <td class="v1">Standard <span class="pill up">simplest</span></td>
+        </tr>
+        <tr>
+          <th>Codebase size</th>
+          <td class="v2">~13 k LOC Go</td>
+          <td class="v1">~600 k+ LOC C++</td>
+          <td class="v1">~200 k LOC Rust</td>
+          <td class="v1">~500 k LOC C++</td>
+          <td class="v1">Closed source</td>
+          <td class="v1">~150 k LOC C++</td>
+        </tr>
+        <tr>
+          <th>Auditability</th>
+          <td class="v2">Whitepaper + Audit memo (3rd-party pending)</td>
+          <td class="v1">Multiple external audits <span class="pill up">most reviewed</span></td>
+          <td class="v1">External audits</td>
+          <td class="v1">External audits</td>
+          <td class="v1">No public audit</td>
+          <td class="v1">Continuous review</td>
+        </tr>
+        <tr>
+          <th>Mainnet launch year</th>
+          <td class="v2">2026 (planned)</td>
+          <td class="v1">2014</td>
+          <td class="v1">2019</td>
+          <td class="v1">2019</td>
+          <td class="v1">2019 (still testnet)</td>
+          <td class="v1">2009</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="max-width: 720px; margin-top: 1.5rem;">
+      <strong>Where peers are stronger:</strong> Monero has more privacy
+      review, simpler wallet UX, larger anonymity set. Grin has smaller
+      proofs (Bulletproofs+). Bitcoin has the deepest liquidity. We are
+      not better than them at their specialty.
+    </p>
+    <p style="max-width: 720px;">
+      <strong>Where NosoX is positioned:</strong> the only privacy coin
+      that ships with an inherited balance ledger and targets
+      Pi-class hardware as its primary mining substrate. That's a
+      narrow niche — and a deliberate one.
+    </p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="inner narrow">
+    <span class="section-eyebrow">Bottom line</span>
+    <h2>Inherit the supply, replace the engine.</h2>
+    <p>
+      v2 preserves what made Noso interesting — every existing balance,
+      the same emission curve, the same brand — while replacing the
+      cryptography, networking, storage, and wallet UX with primitives
+      that were designed by people who do this for a living.
+    </p>
+    <p>
+      The trade-offs are honest: Mimblewimble transactions are
+      interactive (Slatepacks instead of a single tap), Borromean range
+      proofs are larger than Bulletproofs (14 KB per output, vs ~700 B),
+      and the audit is still pending. None of these are launch blockers
+      for a testnet, all of them are tracked in
+      <a href="/docs/audit">AUDIT.md</a>.
+    </p>
+    <p>
+      Old NosoSova users keep their wallets. Old balance holders keep
+      their balances. Everyone else gets a better protocol.
+    </p>
+    <p>
+      <a class="btn btn-primary" href="/docs">Read the docs</a>
+      <a class="btn btn-secondary" href="https://github.com/Noso-Project">GitHub →</a>
+    </p>
+  </div>
+</section>
+
+<footer>
+  <p>NosoX · MIT licensed · No ICO · No team allocation · Genesis carries legacy balances only</p>
+  <p>
+    <a href="/docs">Documentation</a> ·
+    <a href="https://github.com/Noso-Project/noso-go">Source</a> ·
+    <a href="/docs/audit">Security audit memo</a>
+  </p>
+</footer>
+
+</body>
+</html>

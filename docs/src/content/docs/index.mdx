@@ -1,0 +1,72 @@
+---
+title: NosoX — documentation
+description: Privacy money, formalized. The full technical, security, and operational reference.
+template: splash
+hero:
+  tagline: "Privacy money, formalized — the operator and developer reference."
+  actions:
+    - text: Run a node
+      link: /launch
+      icon: right-arrow
+      variant: primary
+    - text: Read the whitepaper
+      link: /whitepaper
+      icon: open-book
+      variant: secondary
+    - text: ← Marketing site
+      link: /
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## What you'll find here
+
+The marketing site at [/](/) introduces what NosoX is. This
+documentation site is the reference: every page is sidebar-navigable,
+searchable, and version-controlled in the same repository as the code.
+
+<CardGrid stagger>
+  <Card title="Getting started" icon="rocket">
+    Run a node, fork the chain, build a wallet. Start at
+    [Intro](/intro) → [Launch](/launch).
+  </Card>
+  <Card title="Protocol & design" icon="puzzle">
+    The [Whitepaper](/whitepaper) explains the design. The
+    [Protocol](/protocol) page details the wire format.
+    [Migration](/migration) covers v1 inheritance.
+  </Card>
+  <Card title="Mining" icon="setting">
+    Argon2id 64 MiB, LWMA-3 difficulty, Pi-friendly hashrate table.
+    See [Mining](/mining).
+  </Card>
+  <Card title="Wallet & exchanges" icon="seti:lock">
+    Slatepack pay/receive/finalize in [Wallet](/wallet).
+    The honest exchange strategy in [Exchanges](/exchanges).
+  </Card>
+  <Card title="Security" icon="approve-check-circle">
+    [Trust model](/security), [honest audit](/audit),
+    [reproducible builds](/reproducible), and the
+    [readiness gate](/readiness).
+  </Card>
+  <Card title="For colleagues" icon="information">
+    The short [Pitch](/pitch) — what it is, what's done, what's
+    left, what we don't promise.
+  </Card>
+</CardGrid>
+
+## What's locked
+
+| Parameter | Value |
+| --- | --- |
+| Block time | 120 s |
+| Halving | every 210 000 blocks |
+| Initial reward | 50 NOSO |
+| Max supply | ~24 M NOSO (≈3 M legacy + ≈21 M emission) |
+| Premine | 0 |
+| Dev fund | 0 |
+| Legacy carry | 1:1 from v1 sumary.psk |
+| PoW | NosoX = Argon2id 64 MiB |
+| Privacy | Mimblewimble + Borromean ZK |
+| Difficulty | LWMA-3 over 90 blocks |
