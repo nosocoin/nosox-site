@@ -48,6 +48,10 @@ echo "==> building Astro docs (base=${BASE_PATH}/docs)"
 echo "==> copying marketing site"
 cp "$PUBLIC"/*.html "$DIST"/
 cp "$PUBLIC"/*.css "$DIST"/
+# Data snapshots (e.g. balances.json for the audit explorer), if present.
+shopt -s nullglob
+for j in "$PUBLIC"/*.json; do cp "$j" "$DIST"/; done
+shopt -u nullglob
 
 echo "==> copying docs into /docs"
 cp -r "$DOCS_SRC/dist" "$DIST/docs"

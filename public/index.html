@@ -15,15 +15,13 @@
     <span class="word">NosoX</span>
   </a>
   <ul>
-    <li><a href="#why">Why</a></li>
-    <li><a href="#gvts">GVTs</a></li>
-    <li><a href="#mining">Mining</a></li>
-    <li><a href="#start">Start</a></li>
-    <li><a href="#sitemap">Sitemap</a></li>
-    <li><a href="#roadmap">Roadmap</a></li>
-    <li><a href="/compare.html">vs others</a></li>
+    <li><a href="/#why">Why</a></li>
+    <li><a href="/#gvts">GVTs</a></li>
+    <li><a href="/#mining">Mining</a></li>
+    <li><a href="/#economics">Economics</a></li>
+    <li><a href="/audit.html">Audit</a></li>
+    <li><a href="/compare.html">v1 → v2</a></li>
     <li><a href="/docs">Docs</a></li>
-    <li><a href="https://github.com/pasichDev/noso-go">GitHub →</a></li>
   </ul>
 </nav>
 
@@ -39,7 +37,7 @@
       Designed for personal devices: Pi, phone, laptop, old desktop.
     </p>
     <div class="cta">
-      <a class="btn btn-primary" href="#start">Run a testnet node</a>
+      <a class="btn btn-primary" href="/audit.html">Verify your v1 balance</a>
       <a class="btn btn-secondary" href="/docs/pitch">What is NosoX? →</a>
       <a class="btn btn-secondary" href="/docs/whitepaper">Whitepaper</a>
     </div>
@@ -77,6 +75,7 @@
           inside the NosoX genesis block. Your original key still spends.
           Lost it? Sorry — no quorum-restore.
         </p>
+        <p><a href="/audit.html">Verify your balance →</a></p>
       </div>
     </div>
   </div>
@@ -110,14 +109,12 @@
           shares. The handoff is asynchronous: a Slatepack string sent
           via QR, copy-paste, or message.
         </p>
-        <pre><code>// sender produces slate-1
-$ nosox-cli wallet pay --to recv --amt 10
-
-// recipient adds output + signs share
-$ nosox-cli wallet receive &lt; slate-1
-
-// sender finalizes &amp; broadcasts
-$ nosox-cli wallet finalize &lt; slate-2</code></pre>
+        <p>
+          The exchange happens in three short hops: the sender drafts a
+          slate, the receiver adds their output and a signature share,
+          and the sender finalizes and broadcasts. Each hop is a single
+          Slatepack string — no shared secret, no live connection.
+        </p>
       </div>
     </div>
   </div>
@@ -224,20 +221,6 @@ $ nosox-cli wallet finalize &lt; slate-2</code></pre>
   </div>
 </section>
 
-<section id="start" class="alt">
-  <div class="inner narrow">
-    <span class="eyebrow">Get started</span>
-    <h2>From clone to first hash, five steps.</h2>
-    <ol class="steps">
-      <li><strong>Clone</strong><br><pre><code>git clone https://github.com/pasichDev/noso-go</code></pre></li>
-      <li><strong>Build</strong><br><pre><code>cd noso-go &amp;&amp; go build ./cmd/nosoxd ./cmd/nosox-cli ./cmd/nosox-explorer</code></pre></li>
-      <li><strong>Run a testnet node</strong><br><pre><code>./nosoxd -data ./nosox -network testnet -mine -threads 2 -reward me</code></pre></li>
-      <li><strong>Explore</strong><br><pre><code>./nosox-explorer -node http://127.0.0.1:7780</code></pre></li>
-      <li><strong>Claim v1 balance (BYO sumary.psk)</strong><br><pre><code>./nosoxd … -genesis-summary path/to/sumary.psk -genesis-gvts path/to/gvts.psk</code></pre></li>
-    </ol>
-  </div>
-</section>
-
 <section id="sitemap">
   <div class="inner">
     <span class="eyebrow">Where to go next</span>
@@ -250,11 +233,6 @@ $ nosox-cli wallet finalize &lt; slate-2</code></pre>
         <div class="icon">i</div>
         <h4>Introduction</h4>
         <p>30-second tour. Why NosoX, what's locked, who runs it.</p>
-      </a>
-      <a class="sitemap-tile" href="/docs/launch">
-        <div class="icon">▶</div>
-        <h4>Run a node</h4>
-        <p>Operator runbook. Step-by-step from clone to mining.</p>
       </a>
       <a class="sitemap-tile" href="/docs/wallet">
         <div class="icon">⚷</div>

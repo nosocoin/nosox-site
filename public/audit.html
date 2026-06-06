@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NosoX — Legacy Chain Audit & Balance Explorer</title>
+<meta name="description" content="Independent replay of the original Noso v1 blockchain: every balance reconstructed from raw blocks, anomalies documented, and a searchable snapshot so you can verify your inherited balance before the 1:1 carry.">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Page-local styles for the balance explorer, built on SIGMA tokens. */
+  .search-box {
+    display: flex; gap: 0.5rem; margin: 1.5rem 0 0.5rem; max-width: 640px;
+  }
+  .search-box input {
+    flex: 1; font-family: var(--font-mono); font-size: 0.95rem;
+    padding: 0.7rem 0.9rem; border: 1px solid var(--border);
+    border-radius: var(--radius-md); background: var(--bg); color: var(--fg);
+  }
+  .search-box input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 0.85rem; }
+  table.balances { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
+  table.balances th, table.balances td {
+    text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border);
+  }
+  table.balances th { color: var(--muted); font-weight: 500; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  table.balances td.addr { font-family: var(--font-mono); font-size: 0.82rem; word-break: break-all; }
+  table.balances td.addr .alias {
+    display: block; margin-top: 0.15rem; font-family: var(--font-sans);
+    font-size: 0.8rem; color: var(--accent); font-weight: 500;
+  }
+  table.balances td.bal { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+  .badge { display: inline-block; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 600; letter-spacing: 0.02em; }
+  .badge.protocol { background: var(--accent-soft); color: var(--accent-hover); }
+  .badge.garbage  { background: #fdecec; color: var(--danger); }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .stat { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.2rem; background: var(--surface); }
+  .stat .n { font-family: var(--font-mono); font-size: 1.5rem; color: var(--fg); font-weight: 600; }
+  .stat .k { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; margin-top: 0.2rem; }
+  .timeline { border-left: 2px solid var(--border); margin: 1.5rem 0 0; padding: 0; list-style: none; }
+  .timeline li { position: relative; padding: 0 0 1.5rem 1.5rem; }
+  .timeline li::before { content: ""; position: absolute; left: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  .timeline li.fix::before { background: var(--success); }
+  .timeline h3 { margin-bottom: 0.3rem; }
+  .note { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem 1.2rem; font-size: 0.9rem; }
+
+  @media (max-width: 720px) {
+    .search-box { margin-top: 1rem; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+    .stat { padding: 0.7rem 0.8rem; }
+    .stat .n { font-size: 1.15rem; }
+    /* Balance tables: keep them as wrapping tables (override the global
+       nowrap/scroll), shrink, and let long mono addresses wrap. */
+    table.balances { display: table; white-space: normal; font-size: 0.8rem; table-layout: fixed; }
+    table.balances th, table.balances td { padding: 0.45rem 0.4rem; }
+    table.balances td.addr { font-size: 0.72rem; }
+    table.balances td.addr .alias { font-size: 0.78rem; }
+    table.balances td.bal { font-size: 0.74rem; }
+    /* Hide the secondary "last op" column on narrow screens. */
+    .col-lop { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <a class="brand" href="/">
+    <span class="glyph">Σ</span>
+    <span class="word">NosoX</span>
+  </a>
+  <ul>
+    <li><a href="/#why">Why</a></li>
+    <li><a href="/#gvts">GVTs</a></li>
+    <li><a href="/#mining">Mining</a></li>
+    <li><a href="/#economics">Economics</a></li>
+    <li><a href="/audit.html">Audit</a></li>
+    <li><a href="/compare.html">v1 → v2</a></li>
+    <li><a href="/docs">Docs</a></li>
+  </ul>
+</nav>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="dev-badge">🔎 Independent reconstruction · verify before the 1:1 carry</span>
+    <span class="eyebrow">Legacy chain audit</span>
+    <h1>Every v1 balance,<br><span class="accent">reconstructed & checkable.</span></h1>
+    <p class="lead">
+      We replayed the original Noso v1 chain from its raw block files —
+      0 to the chain tip — rebuilding every account balance from first
+      principles, independently of the dead Pascal node. The result is
+      published below so you can look up your address and confirm the
+      balance that will be carried 1:1 into NosoX.
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#search">Look up an address</a>
+      <a class="btn btn-secondary" href="#story">How we verified it →</a>
+    </div>
+  </div>
+</header>
+
+<!-- ===== SEARCH ===== -->
+<section id="search">
+  <div class="inner narrow">
+    <span class="eyebrow">Balance explorer</span>
+    <h2>Search the reconstructed snapshot.</h2>
+    <p>Paste a Noso address (or an alias / custom name). Matching is by
+       substring, so a prefix works too.</p>
+
+    <div class="search-box">
+      <input id="q" type="search" autocomplete="off" spellcheck="false"
+             placeholder="N… address or alias" aria-label="address search" disabled>
+    </div>
+    <p class="hint" id="status">Loading snapshot…</p>
+
+    <div class="stat-grid" id="stats" hidden>
+      <div class="stat"><div class="n" id="s-block">—</div><div class="k">Snapshot block</div></div>
+      <div class="stat"><div class="n" id="s-accts">—</div><div class="k">Accounts</div></div>
+      <div class="stat"><div class="n" id="s-supply">—</div><div class="k">Total supply</div></div>
+      <div class="stat"><div class="n" id="s-garbage">—</div><div class="k">Unspendable (garbage)</div></div>
+    </div>
+
+    <table class="balances" id="results" hidden>
+      <thead><tr><th>Address / alias</th><th class="col-lop">Last op</th><th style="text-align:right">Balance (NOSO)</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="hint" id="more" hidden></p>
+  </div>
+</section>
+
+<!-- ===== TOP 100 ===== -->
+<section id="top100" class="alt">
+  <div class="inner narrow">
+    <span class="eyebrow">Largest holders</span>
+    <h2>Top 100 balances.</h2>
+    <p>The hundred biggest non-zero accounts in the reconstructed snapshot,
+       ranked by balance. <span class="badge protocol">protocol</span> marks
+       keyless system addresses; <span class="badge garbage">garbage</span>
+       marks unspendable client-bug accounts.</p>
+    <table class="balances" id="top-table" hidden>
+      <thead><tr><th style="width:3rem">#</th><th>Address / alias</th><th class="col-lop">Last op</th><th style="text-align:right">Balance (NOSO)</th></tr></thead>
+      <tbody id="top-rows"></tbody>
+    </table>
+    <p class="hint" id="top-status">Loading…</p>
+  </div>
+</section>
+
+<!-- ===== STORY ===== -->
+<section id="story" class="alt">
+  <div class="inner narrow">
+    <span class="eyebrow">What we found</span>
+    <h2>The story of the replay.</h2>
+    <p>
+      Noso v1 stored its ledger as 180,032 binary block files plus a
+      packed <code>sumary.psk</code> account table. To trust the 1:1
+      carry, we couldn't just copy that table — we rebuilt it. We ported
+      the Pascal node's <code>AddBlockToSumary</code> accounting into Go
+      and replayed every block, then reconciled the result against a
+      signed checkpoint. Along the way the raw data told some stories.
+    </p>
+
+    <ul class="timeline">
+      <li class="fix">
+        <h3>The 1,377.8-NOSO that vanished into a null address</h3>
+        <p>
+          A mining pool's payout script sent four transfers to an
+          <em>empty</em> recipient (<code>ref:"null"</code>) across blocks
+          42073–42076, totalling exactly 137,780,000 base units. The v1
+          node quietly credited those to summary slot 0 — the genesis
+          premine account. Reproducing that quirk closed the single
+          largest reconciliation gap and removed a cascade of nine
+          downstream payment failures.
+        </p>
+      </li>
+      <li class="fix">
+        <h3>Coins lost to an Android wallet bug</h3>
+        <p>
+          Eleven "accounts" in the ledger aren't addresses at all — they
+          are Java object references like
+          <code>androidx.lifecycle.MutableLiveData@1d9e7</code>, written
+          by a buggy mobile wallet that serialised an object instead of a
+          hash. Nobody holds a key for them. They hold ≈1.97 NOSO,
+          permanently unspendable, and are flagged <span class="badge garbage">garbage</span>
+          in the explorer above and excluded from the carry.
+        </p>
+      </li>
+      <li>
+        <h3>The "40,000 NOSO burn" that wasn't a burn</h3>
+        <p>
+          Against the mid-chain checkpoint, our reconstruction was higher
+          by exactly 40,000,000,000 base units — precisely eight block
+          rewards. They turned out to be the last few blocks before the
+          checkpoint was snapshotted, whose rewards hadn't settled into
+          that particular save yet. Not a protocol burn; a snapshot-timing
+          artifact. The chain-tip carry is unaffected.
+        </p>
+      </li>
+      <li>
+        <h3>Protocol addresses with no keys</h3>
+        <p>
+          The dev fund and project-jackpot are hand-written vanity strings
+          baked into the v1 source — no private key ever produced them.
+          They're flagged <span class="badge protocol">protocol</span> and
+          handled separately from user balances in the migration.
+        </p>
+      </li>
+    </ul>
+
+    <div class="note" style="margin-top: 1.5rem;">
+      <strong>Validation status.</strong> Against the v1 checkpoint, every
+      reconstructed balance matches except the eight settling tip-blocks
+      described above — all explained, none unexplained. The replay engine,
+      diagnostics, and this snapshot are open source so anyone can
+      reproduce the numbers from the raw blocks.
+    </div>
+  </div>
+</section>
+
+<!-- ===== METHOD ===== -->
+<section id="method">
+  <div class="inner">
+    <span class="eyebrow">Reproduce it yourself</span>
+    <h2>Don't trust — replay.</h2>
+    <div class="grid grid-3" style="margin-top: 1.5rem;">
+      <div class="card">
+        <div class="ico">1</div>
+        <h3>Raw blocks in</h3>
+        <p>Point the analyzer at the v1 <code>BLOCKS/</code> directory
+           (180,032 <code>.blk</code> files). No trusted index, no API.</p>
+      </div>
+      <div class="card">
+        <div class="ico">2</div>
+        <h3>Accounting replayed</h3>
+        <p>Each block re-applies miner, PoS, masternode, transfer, custom
+           and dev-fund effects exactly as the Pascal node did.</p>
+      </div>
+      <div class="card">
+        <div class="ico">3</div>
+        <h3>Reconciled & published</h3>
+        <p>Output is checked against a signed <code>sumary.psk</code>
+           checkpoint, then exported to the JSON this page searches.</p>
+      </div>
+    </div>
+    <div class="note" style="margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; justify-content: space-between;">
+      <div>
+        <strong>Download the raw v1 blocks.</strong><br>
+        The full block archive — 180,032 <code>.blk</code> files (≈2.9&nbsp;GB),
+        block 0 to the chain tip. Feed it to the analyzer and reproduce every
+        number on this page yourself.
+      </div>
+      <a class="btn btn-primary" style="flex: 0 0 auto;"
+         href="https://mega.nz/file/AUtWTZgJ#9mjhzyJhdfwqs2MlOXEsIA3lYZ7P_l9M43gooWqKWm8"
+         rel="noopener" target="_blank">⬇ Download blocks (MEGA)</a>
+    </div>
+    <p style="margin-top: 1.5rem;">
+      Replay engine: <a href="https://github.com/Friends-Of-Noso/NosoData-Go">NosoData-Go</a>
+      · reconstructed snapshot: <a href="balances.json">balances.json</a>
+    </p>
+  </div>
+</section>
+
+<footer>
+  <p>NosoX · Legacy chain audit · Balances reconstructed from raw v1 blocks</p>
+  <p>
+    <a href="/">Home</a> ·
+    <a href="/docs/migration">Migration</a> ·
+    <a href="https://mega.nz/file/AUtWTZgJ#9mjhzyJhdfwqs2MlOXEsIA3lYZ7P_l9M43gooWqKWm8" rel="noopener" target="_blank">Raw blocks (MEGA)</a> ·
+    <a href="balances.json">Balances JSON</a> ·
+    <a href="https://github.com/Friends-Of-Noso/NosoData-Go">Analyzer source</a>
+  </p>
+</footer>
+
+<script>
+(function () {
+  var DEC = 1e8;
+  var data = null, status = document.getElementById('status'),
+      q = document.getElementById('q'), rowsEl = document.getElementById('rows'),
+      table = document.getElementById('results'), moreEl = document.getElementById('more');
+
+  function fmt(n) {
+    // base units -> NOSO with 8 decimals, thousands separators
+    var neg = n < 0; if (neg) n = -n;
+    var whole = Math.floor(n / DEC).toString();
+    var frac = (n % DEC).toString().padStart(8, '0');
+    whole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + whole + '.' + frac;
+  }
+
+  function badge(f) {
+    if (f === 'protocol') return ' <span class="badge protocol">protocol</span>';
+    if (f === 'garbage')  return ' <span class="badge garbage">garbage</span>';
+    return '';
+  }
+
+  function render(list, total) {
+    rowsEl.innerHTML = '';
+    var shown = list.slice(0, 100);
+    shown.forEach(function (a) {
+      var tr = document.createElement('tr');
+      var alias = a.c ? '<span class="alias">' + a.c + '</span>' : '';
+      tr.innerHTML =
+        '<td class="addr">' + a.h + badge(a.f) + alias + '</td>' +
+        '<td class="hint col-lop">' + (a.l || '') + '</td>' +
+        '<td class="bal">' + fmt(a.b) + '</td>';
+      rowsEl.appendChild(tr);
+    });
+    table.hidden = shown.length === 0;
+    if (total > shown.length) {
+      moreEl.hidden = false;
+      moreEl.textContent = '… ' + (total - shown.length) + ' more matches. Refine your query.';
+    } else { moreEl.hidden = true; }
+  }
+
+  function search() {
+    if (!data) return;
+    var term = q.value.trim().toLowerCase();
+    if (term.length < 2) {
+      status.textContent = 'Type at least 2 characters.';
+      table.hidden = true; moreEl.hidden = true; return;
+    }
+    var hits = [];
+    for (var i = 0; i < data.list.length; i++) {
+      var a = data.list[i];
+      if (a.h.toLowerCase().indexOf(term) !== -1 ||
+          (a.c && a.c.toLowerCase().indexOf(term) !== -1)) {
+        hits.push(a);
+        if (hits.length > 400) break;
+      }
+    }
+    status.textContent = hits.length ? (hits.length + ' match' + (hits.length === 1 ? '' : 'es')) : 'No account matches “' + term + '”.';
+    render(hits, hits.length);
+  }
+
+  function renderTop100() {
+    var top = data.list.slice(0, 100), tb = document.getElementById('top-rows');
+    tb.innerHTML = '';
+    top.forEach(function (a, i) {
+      var tr = document.createElement('tr');
+      var alias = a.c ? '<span class="alias">' + a.c + '</span>' : '';
+      tr.innerHTML =
+        '<td class="hint">' + (i + 1) + '</td>' +
+        '<td class="addr">' + a.h + badge(a.f) + alias + '</td>' +
+        '<td class="hint col-lop">' + (a.l || '') + '</td>' +
+        '<td class="bal">' + fmt(a.b) + '</td>';
+      tb.appendChild(tr);
+    });
+    document.getElementById('top-table').hidden = false;
+    document.getElementById('top-status').hidden = true;
+  }
+
+  fetch('balances.json').then(function (r) { return r.json(); }).then(function (j) {
+    data = j;
+    renderTop100();
+    document.getElementById('s-block').textContent = j.block.toLocaleString();
+    document.getElementById('s-accts').textContent = j.accounts.toLocaleString();
+    document.getElementById('s-supply').textContent = fmt(j.totalBalance).split('.')[0];
+    document.getElementById('s-garbage').textContent = fmt(j.garbageTotal || 0);
+    document.getElementById('stats').hidden = false;
+    q.disabled = false;
+    status.textContent = 'Snapshot loaded — ' + j.accounts.toLocaleString() + ' accounts. Start typing.';
+    q.addEventListener('input', search);
+    q.focus();
+  }).catch(function (e) {
+    status.textContent = 'Could not load snapshot (balances.json). ' + e;
+  });
+})();
+</script>
+
+</body>
+</html>
